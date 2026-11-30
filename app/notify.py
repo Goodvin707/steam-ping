@@ -11,34 +11,34 @@ from app.logic import clean_text, escape_md
 log = logging.getLogger(__name__)
 
 COLOR = 0x66C0F4
-FOOTER = "Steam Ping · игра появилась в библиотеке"
+FOOTER = "Steam Ping · game appeared in the library"
 
 
 def game_message(event: dict) -> tuple[str, dict[str, Any]]:
     persona = event["persona_name"]
     name = event["name"]
     content = (
-        f"**{escape_md(persona)}** — в библиотеке Steam новая игра **{escape_md(name)}**."
+        f"**{escape_md(persona)}** has a new game in their Steam library: **{escape_md(name)}**."
     )
     description = clean_text(event.get("short_description"), 280)
     embed: dict[str, Any] = {
-        "title": clean_text(name, 250) or "Новая игра",
+        "title": clean_text(name, 250) or "New game",
         "url": event.get("store_url") or None,
-        "description": description or "Страница магазина открывается по заголовку.",
+        "description": description or "The store page opens from the title.",
         "color": COLOR,
         "author": {
-            "name": clean_text(f"{persona} · библиотека Steam", 200),
+            "name": clean_text(f"{persona} · Steam library", 200),
             "icon_url": event.get("avatar_url") or None,
         },
         "fields": [
             {
-                "name": "Вау!",
-                "value": "Новая видеоигра",
+                "name": "Wow",
+                "value": "New videogame",
                 "inline": True,
             },
             {
-                "name": "Цена на витрине",
-                "value": clean_text(event.get("price_text"), 40) or "нет на витрине",
+                "name": "Store price",
+                "value": clean_text(event.get("price_text"), 40) or "not listed",
                 "inline": True,
             },
         ],
@@ -64,12 +64,12 @@ def digest_message(events: list[dict]) -> tuple[str, dict[str, Any]]:
             lines.append(f"• {title}")
     hidden = len(events) - len(lines)
     if hidden > 0:
-        lines.append(f"• и ещё {hidden}")
+        lines.append(f"• and {hidden} more")
     content = (
-        f"**{persona}** — в библиотеке Steam сразу появилось {len(events)} игр."
+        f"**{persona}** just got {len(events)} games in their Steam library at once."
     )
     embed: dict[str, Any] = {
-        "title": f"Новые игры: {len(events)}",
+        "title": f"New games: {len(events)}",
         "description": "\n".join(lines),
         "color": COLOR,
         "footer": {"text": FOOTER},
@@ -82,13 +82,13 @@ def digest_message(events: list[dict]) -> tuple[str, dict[str, Any]]:
 
 def armed_message() -> tuple[str, dict[str, Any]]:
     return (
-        "Автоотправка включена. Дальше Steam Ping сам пришлёт карточку, "
-        "когда в открытой библиотеке друга появится новая игра.",
+        "Auto-send is on. Steam Ping will post a card on its own "
+        "when a new game appears in a friend's public library.",
         {
-            "title": "Канал на автоматической отправке",
+            "title": "Channel is on auto-send",
             "description": (
-                "Кнопку нажимать не нужно. Процесс сверяет библиотеку сам "
-                "и пишет сюда только о новой игре."
+                "No button to press. The process checks the library on its own "
+                "and posts here only about a new game."
             ),
             "color": COLOR,
             "footer": {"text": "Steam Ping"},
@@ -98,12 +98,12 @@ def armed_message() -> tuple[str, dict[str, Any]]:
 
 def test_message() -> tuple[str, dict[str, Any]]:
     return (
-        "Проверка Steam Ping. Это не покупка и не событие из Steam.",
+        "Steam Ping check. This is a connection test, and it is not a purchase from Steam.",
         {
-            "title": "Канал уведомлений на связи",
+            "title": "Notification channel is connected",
             "description": (
-                "Когда в открытой библиотеке друга появится новая игра, "
-                "карточка придёт в этот канал."
+                "When a new game appears in a friend's public library, "
+                "a card will arrive in this channel."
             ),
             "color": COLOR,
             "footer": {"text": "Steam Ping"},
@@ -175,7 +175,7 @@ class Notifier:
             try:
                 await self._post_webhook(url, [armed_message()])
             except Exception:
-                log.warning("Вебхук не принял проверочное сообщение")
+                log.warning("Webhook rejected the check message")
                 return False
             return True
 
@@ -184,17 +184,17 @@ class Notifier:
             where = await self.destination()
             if where == "panel":
                 if not self.inherit_env:
-                    return "Канал этого сервера ещё не выбран. Напиши /channel в нужном канале."
+                    return "This server's channel is not set yet. Run /channel in the channel you want."
                 return (
-                    "Канал ещё не выбран. На сервере напиши /channel "
-                    "или укажи DISCORD_WEBHOOK_URL."
+                    "No channel is set yet. On the server, run /channel "
+                    "or set DISCORD_WEBHOOK_URL."
                 )
             ok = await self._send_messages([test_message()])
             if not ok:
-                return "Сообщение собрать получилось, но Discord его не принял. Смотри лог процесса."
+                return "The message was built, but Discord did not accept it. See the process log."
             if where == "discord":
-                return "Тестовое сообщение ушло в выбранный канал."
-            return "Тестовое сообщение ушло через вебхук."
+                return "Test message went to the selected channel."
+            return "Test message went out through the webhook."
 
     async def _deliver(self, events: list[dict], *, digest: bool = False) -> bool:
         real = [
@@ -233,7 +233,7 @@ class Notifier:
                 await self._send_webhook(messages)
                 return True
         except Exception:
-            log.exception("Не удалось доставить сообщение в Discord")
+            log.exception("Could not deliver the message to Discord")
             return False
         return False
 
@@ -242,7 +242,7 @@ class Notifier:
 
         channel_id = await self._channel_id()
         if not channel_id or self.bot is None:
-            raise RuntimeError("Канал Discord не задан")
+            raise RuntimeError("Discord channel is not set")
         channel = self.bot.get_channel(int(channel_id))
         if channel is None:
             channel = await self.bot.fetch_channel(int(channel_id))
@@ -258,7 +258,7 @@ class Notifier:
 
     async def _post_webhook(self, url: str, messages: list[tuple[str, dict]]) -> None:
         if not url:
-            raise RuntimeError("Вебхук не задан")
+            raise RuntimeError("Webhook is not set")
         for content, embed in messages:
             response = await self.http.post(
                 url,
@@ -270,4 +270,4 @@ class Notifier:
                 },
             )
             if response.status_code >= 400:
-                raise RuntimeError(f"вебхук ответил {response.status_code}")
+                raise RuntimeError(f"webhook answered {response.status_code}")

@@ -51,15 +51,15 @@ def test_auto_label_explains_the_background_loop():
         live_friends=1,
         poll_interval_seconds=600,
     )
-    assert "Автоотправка включена" in text
-    assert "10 мин" in text
+    assert "Auto-send is on" in text
+    assert "10 min" in text
     off = auto_label(
         delivery="panel",
         steam_configured=False,
         live_friends=0,
         poll_interval_seconds=600,
     )
-    assert "выключена" in off
+    assert "is off" in off
 
 
 def test_saved_webhook_sends_once_and_then_stays_quiet(tmp_path):
@@ -68,9 +68,9 @@ def test_saved_webhook_sends_once_and_then_stays_quiet(tmp_path):
         ctx = await _ready(tmp_path, http, _settings())
         try:
             message = await set_webhook(ctx, "https://discord.com/api/webhooks/42/secret")
-            assert "сама" in message
+            assert "on its own" in message
             assert http.posts[0][0].endswith("/secret")
-            assert "Автоотправка включена" in http.posts[0][1]
+            assert "Auto-send is on" in http.posts[0][1]
             stored = await ctx.db.get_setting("discord_webhook_url")
             assert stored.endswith("/secret")
 

@@ -28,7 +28,7 @@ async def poll_loop(ctx: Context) -> None:
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.exception("Цикл проверки продолжится после паузы")
+            log.exception("The check loop will continue after a pause")
         await asyncio.sleep(ctx.settings.poll_interval_seconds)
 
 
@@ -38,7 +38,7 @@ async def async_main() -> None:
         timeout=httpx.Timeout(20.0),
         headers={
             "User-Agent": "SteamPing/1.0 (personal library watcher)",
-            "Accept-Language": "ru",
+            "Accept-Language": "en",
         },
         follow_redirects=True,
     )
@@ -77,14 +77,14 @@ async def async_main() -> None:
     if armed:
         log.info(armed)
     elif await ctx.notifier.destination() == "panel":
-        log.info("Автоотправка выключена: нет вебхука и нет канала.")
+        log.info("Auto-send is off: no webhook and no channel.")
 
     shown_host = "127.0.0.1" if settings.web_host in {"0.0.0.0", "::"} else settings.web_host
-    log.info("Панель: http://%s:%s", shown_host, settings.web_port)
+    log.info("Panel: http://%s:%s", shown_host, settings.web_port)
     if settings.demo_mode:
-        log.info("Демо включено: кнопка «Показать пример» собирает карточку без ключей.")
+        log.info("Demo is on: the Show example button builds a card without keys.")
     if settings.invite_url:
-        log.info("Приглашение бота: %s", settings.invite_url)
+        log.info("Bot invite: %s", settings.invite_url)
 
     try:
         await server.serve()

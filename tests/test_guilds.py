@@ -32,7 +32,7 @@ class Steam:
     async def get_player(self, steam_id):
         return SimpleNamespace(
             steam_id=str(steam_id),
-            persona_name=f"Игрок {steam_id[-2:]}",
+            persona_name=f"Player {steam_id[-2:]}",
             avatar_url="",
             profile_url=f"https://steamcommunity.com/profiles/{steam_id}",
         )
@@ -93,17 +93,17 @@ def test_each_guild_keeps_its_own_snapshots(tmp_path):
             right = await ctx.scope_for(202)
             assert left.db is not right.db
             assert left.db.path != right.db.path
-            await _friend(left.db, "76561198000000001", "Аня")
-            await _friend(right.db, "76561198000000002", "Боря")
-            await left.db.add_owned("76561198000000001", [OwnedGame(10, "Старая")])
-            await right.db.add_owned("76561198000000002", [OwnedGame(20, "Другая")])
+            await _friend(left.db, "76561198000000001", "Anna")
+            await _friend(right.db, "76561198000000002", "Boris")
+            await left.db.add_owned("76561198000000001", [OwnedGame(10, "Old")])
+            await right.db.add_owned("76561198000000002", [OwnedGame(20, "Other")])
 
             assert await left.db.known_appids("76561198000000001") == {10}
             assert await left.db.known_appids("76561198000000002") == set()
             assert await right.db.known_appids("76561198000000002") == {20}
             assert await right.db.known_appids("76561198000000001") == set()
-            assert [friend["persona_name"] for friend in await left.db.list_friends()] == ["Аня"]
-            assert [friend["persona_name"] for friend in await right.db.list_friends()] == ["Боря"]
+            assert [friend["persona_name"] for friend in await left.db.list_friends()] == ["Anna"]
+            assert [friend["persona_name"] for friend in await right.db.list_friends()] == ["Boris"]
             assert await ctx.db.list_friends() == []
             assert (tmp_path / "guilds" / "101.db").is_file()
             assert (tmp_path / "guilds" / "202.db").is_file()
@@ -117,12 +117,12 @@ def test_configured_guild_keeps_the_main_database(tmp_path):
     async def run():
         ctx = await _open(tmp_path, discord_guild_id=101)
         try:
-            await _friend(ctx.db, "76561198000000001", "Аня")
+            await _friend(ctx.db, "76561198000000001", "Anna")
             home = await ctx.scope_for(101)
             other = await ctx.scope_for(202)
             assert home.db is ctx.db
             assert other.db is not ctx.db
-            assert [friend["persona_name"] for friend in await home.db.list_friends()] == ["Аня"]
+            assert [friend["persona_name"] for friend in await home.db.list_friends()] == ["Anna"]
             assert await other.db.list_friends() == []
             assert not (tmp_path / "guilds" / "101.db").exists()
             assert (tmp_path / "guilds" / "202.db").is_file()
@@ -146,7 +146,7 @@ def test_guild_notifier_does_not_inherit_webhook_or_channel(tmp_path):
             assert await other.notifier.webhook_url() == ""
             assert await other.notifier._channel_id() is None
             assert await other.notifier.destination() == "panel"
-            assert "этого сервера" in await other.notifier.send_test()
+            assert "this server" in (await other.notifier.send_test()).lower()
         finally:
             await ctx.hub.close()
 
@@ -158,7 +158,7 @@ def test_existing_channel_pins_that_guild_to_the_current_database(tmp_path):
         ctx = await _open(tmp_path)
         try:
             await ctx.db.set_setting("notify_channel_id", "555")
-            await _friend(ctx.db, "76561198000000001", "Аня")
+            await _friend(ctx.db, "76561198000000001", "Anna")
 
             class Guild:
                 def __init__(self, guild_id, name):
@@ -169,8 +169,8 @@ def test_existing_channel_pins_that_guild_to_the_current_database(tmp_path):
                 def __init__(self, guild):
                     self.guild = guild
 
-            home = Guild(101, "Домашний")
-            other = Guild(202, "Чужой")
+            home = Guild(101, "Home")
+            other = Guild(202, "Away")
 
             class Bot:
                 def __init__(self):
@@ -188,7 +188,7 @@ def test_existing_channel_pins_that_guild_to_the_current_database(tmp_path):
             assert await ctx.db.get_setting("primary_guild_id") == "101"
             assert (await ctx.scope_for(101)).db is ctx.db
             assert (await ctx.scope_for(202)).db is not ctx.db
-            assert [friend["persona_name"] for friend in await (await ctx.scope_for(101)).db.list_friends()] == ["Аня"]
+            assert [friend["persona_name"] for friend in await (await ctx.scope_for(101)).db.list_friends()] == ["Anna"]
             assert await (await ctx.scope_for(202)).db.list_friends() == []
         finally:
             await ctx.hub.close()
@@ -202,15 +202,15 @@ def test_poll_checks_guilds_separately_and_delivers_only_there(tmp_path):
         try:
             left = await ctx.scope_for(101)
             right = await ctx.scope_for(202)
-            await _friend(left.db, "76561198000000001", "Аня")
-            await _friend(right.db, "76561198000000002", "Боря")
+            await _friend(left.db, "76561198000000001", "Anna")
+            await _friend(right.db, "76561198000000002", "Boris")
             spy_left = Spy()
             spy_right = Spy()
             ctx.hub._dedicated[101].notifier = spy_left
             ctx.hub._dedicated[202].notifier = spy_right
             ctx.steam.owned = {
-                "76561198000000001": [OwnedGame(1, "Старая")],
-                "76561198000000002": [OwnedGame(2, "Старая")],
+                "76561198000000001": [OwnedGame(1, "Old")],
+                "76561198000000002": [OwnedGame(2, "Old")],
             }
 
             first = await poll_all(ctx)
@@ -220,8 +220,8 @@ def test_poll_checks_guilds_separately_and_delivers_only_there(tmp_path):
             assert spy_right.batches == []
 
             ctx.steam.owned["76561198000000001"] = [
-                OwnedGame(1, "Старая"),
-                OwnedGame(30, "Новая"),
+                OwnedGame(1, "Old"),
+                OwnedGame(30, "New"),
             ]
             second = await poll_all(ctx)
             assert second.new_games == 1
@@ -242,12 +242,12 @@ def test_home_guild_is_not_polled_twice(tmp_path):
     async def run():
         ctx = await _open(tmp_path, discord_guild_id=101)
         try:
-            await _friend(ctx.db, "76561198000000001", "Аня")
+            await _friend(ctx.db, "76561198000000001", "Anna")
             other = await ctx.scope_for(202)
-            await _friend(other.db, "76561198000000002", "Боря")
+            await _friend(other.db, "76561198000000002", "Boris")
             ctx.steam.owned = {
-                "76561198000000001": [OwnedGame(1, "Старая")],
-                "76561198000000002": [OwnedGame(2, "Старая")],
+                "76561198000000001": [OwnedGame(1, "Old")],
+                "76561198000000002": [OwnedGame(2, "Old")],
             }
             report = await poll_all(ctx)
             assert report.friends_checked == 2
@@ -278,19 +278,19 @@ def test_panel_lists_other_guilds_without_mixing_friends(tmp_path):
     async def run():
         ctx = await _open(tmp_path, demo_mode=True, steam_enabled=False)
         try:
-            await _friend(ctx.db, "76561198000000009", "Панель")
+            await _friend(ctx.db, "76561198000000009", "Panel")
             other = await ctx.scope_for(202)
-            await _friend(other.db, "76561198000000002", "Боря")
+            await _friend(other.db, "76561198000000002", "Boris")
             app = create_app(ctx)
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
                 status = (await client.get("/api/status")).json()
                 friends = (await client.get("/api/friends")).json()
-            assert [friend["persona_name"] for friend in friends] == ["Панель"]
+            assert [friend["persona_name"] for friend in friends] == ["Panel"]
             assert status["guilds"] == [
                 {
                     "guild_id": "202",
-                    "name": "Сервер 202",
+                    "name": "Server 202",
                     "friends": 1,
                     "live_friends": 1,
                     "notify_channel_id": None,

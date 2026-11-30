@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 DEMO_STEAM_ID = "demo-alex"
-DEMO_NAME = "Алекс"
+DEMO_NAME = "Alex"
 DEMO_AVATAR = "/static/demo-avatar.svg"
 DEMO_PROFILE = ""
 
-# Короткий запасной текст, если магазин Steam в момент клика не ответил.
+# Short fallback copy if the Steam store does not answer when the button is clicked.
 DEMO_CATALOG: tuple[tuple[int, str, str], ...] = (
-    (1145350, "Hades II", "Забег из подземного мира в новой части от Supergiant."),
-    (2379780, "Balatro", "Покерные комбинации, собранные как колода в рогалике."),
-    (1030300, "Hollow Knight: Silksong", "История Хорнет после Hollow Knight."),
-    (413150, "Stardew Valley", "Ферма, соседи и сезон, который всегда кончается слишком быстро."),
-    (1245620, "ELDEN RING", "Открытые земли и боссы, которые не представляются."),
-    (292030, "The Witcher 3: Wild Hunt", "Геральт, заказы и дороги, которые длиннее основного сюжета."),
+    (1145350, "Hades II", "A run out of the underworld in the new game from Supergiant."),
+    (2379780, "Balatro", "Poker hands built like a deck in a roguelike."),
+    (1030300, "Hollow Knight: Silksong", "Hornet's story after Hollow Knight."),
+    (413150, "Stardew Valley", "A farm, neighbors, and a season that always ends too soon."),
+    (1245620, "ELDEN RING", "Open land and bosses that do not introduce themselves."),
+    (292030, "The Witcher 3: Wild Hunt", "Geralt, contracts, and roads longer than the main plot."),
 )
 
 

@@ -9,21 +9,21 @@ const state = {
 const $ = (selector) => document.querySelector(selector);
 
 function formatTime(unix) {
-  if (!unix) return "ещё не было";
-  const label = new Intl.DateTimeFormat("ru-RU", {
+  if (!unix) return "not yet";
+  const label = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/Moscow",
     day: "numeric",
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(unix * 1000));
-  return `${label} МСК`;
+  return `${label} MSK`;
 }
 
 function formatInterval(seconds) {
-  if (seconds % 3600 === 0) return `каждые ${seconds / 3600} ч`;
-  if (seconds % 60 === 0) return `каждые ${seconds / 60} мин`;
-  return `каждые ${seconds} с`;
+  if (seconds % 3600 === 0) return `every ${seconds / 3600} h`;
+  if (seconds % 60 === 0) return `every ${seconds / 60} min`;
+  return `every ${seconds} s`;
 }
 
 function toast(text) {
@@ -41,12 +41,12 @@ async function readError(response) {
     const data = await response.json();
     if (typeof data.detail === "string") return data.detail;
     if (Array.isArray(data.detail)) {
-      return data.detail.map((item) => item.msg || "проверь поле").join(", ");
+      return data.detail.map((item) => item.msg || "check the field").join(", ");
     }
   } catch (_error) {
-    /* тело не JSON */
+    /* body is not JSON */
   }
-  return "Запрос не прошёл.";
+  return "The request failed.";
 }
 
 function chip(text, kind) {
@@ -65,34 +65,34 @@ function renderChips(status) {
   root.replaceChildren();
   root.append(
     chip(
-      status.steam_configured ? "Steam: ключ есть" : "Steam: без ключа",
+      status.steam_configured ? "Steam: key set" : "Steam: no key",
       status.steam_configured ? "ok" : "warn",
     ),
   );
   if (status.discord_connected) {
     root.append(chip(`Discord: ${status.bot_user}`, "ok"));
   } else if (status.discord_error) {
-    root.append(chip("Discord: токен не подошёл", "bad"));
+    root.append(chip("Discord: token rejected", "bad"));
   } else if (status.discord_configured) {
-    root.append(chip("Discord: подключаюсь", "warn"));
+    root.append(chip("Discord: connecting", "warn"));
   } else if (status.webhook_configured) {
-    root.append(chip("Discord: вебхук", "ok"));
+    root.append(chip("Discord: webhook", "ok"));
   } else {
-    root.append(chip("Discord: без канала", "warn"));
+    root.append(chip("Discord: no channel", "warn"));
   }
   const delivery = {
-    discord: "Автоотправка в канал",
-    webhook: "Автоотправка вебхуком",
-    panel: "Автоотправка выключена",
+    discord: "Auto-send to channel",
+    webhook: "Auto-send by webhook",
+    panel: "Auto-send off",
   }[status.delivery];
   root.append(chip(delivery, status.delivery === "panel" ? "" : "ok"));
   root.append(chip(formatInterval(status.poll_interval_seconds)));
   if (status.last_poll_at) {
-    root.append(chip(`сверка ${formatTime(status.last_poll_at)}`));
+    root.append(chip(`check ${formatTime(status.last_poll_at)}`));
   }
   const guilds = status.guilds || [];
   if (guilds.length > 1) {
-    root.append(chip(`Серверов: ${guilds.length}`));
+    root.append(chip(`Servers: ${guilds.length}`));
   }
 }
 
@@ -104,13 +104,13 @@ function renderGuilds(status) {
   if (!extra.length) return;
   const note = document.createElement("p");
   note.className = "form-note";
-  note.textContent = "У других серверов свои списки и свои снимки. Здесь их не видно и сюда их покупки не приходят.";
+  note.textContent = "Other servers have their own lists and their own snapshots. They are not shown here, and their purchases do not arrive here.";
   root.append(note);
   for (const guild of extra) {
     const row = document.createElement("p");
     row.className = "guild-row";
-    const channel = guild.notify_channel_id ? "канал выбран" : "канал не выбран";
-    row.textContent = `${guild.name}: профилей ${guild.live_friends}, ${channel}`;
+    const channel = guild.notify_channel_id ? "channel set" : "channel not set";
+    row.textContent = `${guild.name}: ${guild.live_friends} profiles, ${channel}`;
     root.append(row);
   }
 }
@@ -134,8 +134,8 @@ function renderFriends(friends, status) {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = status.demo_mode
-      ? "Пока никого. Нажми «Показать пример» — появится Алекс и карточка, как её увидит канал."
-      : "Пока никого. Вставь ссылку на профиль или добавь WATCH_STEAM_IDS в .env и перезапусти процесс.";
+      ? "Nobody yet. Press Show example and Alex appears, with the card the channel would see."
+      : "Nobody yet. Paste a profile link, or add WATCH_STEAM_IDS to .env and restart the process.";
     root.append(empty);
     return;
   }
@@ -158,18 +158,18 @@ function renderFriends(friends, status) {
     if (friend.is_demo) {
       const badge = document.createElement("span");
       badge.className = "badge";
-      badge.textContent = "пример";
+      badge.textContent = "example";
       title.append(badge);
     }
     const meta = document.createElement("p");
     if (friend.is_demo) {
-      meta.textContent = "В Steam не ходит, нужен только для образца карточки.";
+      meta.textContent = "Does not call Steam. Only here so the card has a sample.";
     } else if (friend.baseline_done) {
-      meta.textContent = `${friend.game_count} игр в снимке · ${formatTime(friend.last_checked_at)}`;
+      meta.textContent = `${friend.game_count} games in the snapshot · ${formatTime(friend.last_checked_at)}`;
     } else {
       meta.textContent = friend.last_checked_at
-        ? `Снимок ещё не готов · ${formatTime(friend.last_checked_at)}`
-        : "Снимок ещё не сделан.";
+        ? `Snapshot not ready yet · ${formatTime(friend.last_checked_at)}`
+        : "Snapshot not taken yet.";
     }
     text.append(title, meta);
     if (friend.last_error) {
@@ -183,14 +183,14 @@ function renderFriends(friends, status) {
       link.href = friend.profile_url;
       link.target = "_blank";
       link.rel = "noopener";
-      link.textContent = "Профиль";
+      link.textContent = "Profile";
       text.append(link);
     }
 
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "linkish";
-    remove.textContent = "Убрать";
+    remove.textContent = "Remove";
     remove.addEventListener("click", () => removeFriend(friend));
 
     row.append(avatar, text, remove);
@@ -199,11 +199,11 @@ function renderFriends(friends, status) {
 }
 
 function deliveryCaption(event, status) {
-  if (event.kind === "note") return "Заметка только на панели, в канал не уходит.";
-  if (event.is_demo) return "Пример. В Discord это сообщение не отправляю.";
-  if (event.discord_sent === 1) return "Ушло в Discord.";
-  if (status.delivery === "panel") return "Канал не подключён, событие дождётся доставки.";
-  return "Ждёт отправки в Discord.";
+  if (event.kind === "note") return "A note on the panel only. It does not go to the channel.";
+  if (event.is_demo) return "Example. This message is not sent to Discord.";
+  if (event.discord_sent === 1) return "Sent to Discord.";
+  if (status.delivery === "panel") return "No channel connected. The event will wait for delivery.";
+  return "Waiting to be sent to Discord.";
 }
 
 function renderPreview(event, status) {
@@ -212,7 +212,7 @@ function renderPreview(event, status) {
   if (!event) {
     const box = document.createElement("div");
     box.className = "placeholder";
-    box.textContent = "Здесь появится карточка в том виде, в каком её увидит Discord.";
+    box.textContent = "The card will show up here the way Discord will see it.";
     root.append(box);
     return;
   }
@@ -223,7 +223,7 @@ function renderPreview(event, status) {
   channel.className = "discord-channel";
   const hash = document.createElement("span");
   hash.textContent = "#";
-  channel.append(hash, document.createTextNode("библиотека"));
+  channel.append(hash, document.createTextNode("library"));
 
   const msg = document.createElement("div");
   msg.className = "msg";
@@ -238,7 +238,7 @@ function renderPreview(event, status) {
   name.textContent = "Steam Ping";
   const tag = document.createElement("span");
   tag.className = "bot-tag";
-  tag.textContent = "БОТ";
+  tag.textContent = "BOT";
   const time = document.createElement("time");
   time.textContent = formatTime(event.detected_at);
   meta.append(name, tag, time);
@@ -247,7 +247,7 @@ function renderPreview(event, status) {
   content.className = "content";
   content.textContent = event.kind === "note"
     ? `${event.persona_name}: ${event.name}.`
-    : `${event.persona_name} — в библиотеке Steam новая игра ${event.name}.`;
+    : `${event.persona_name} has a new game in their Steam library: ${event.name}.`;
 
   body.append(meta, content);
 
@@ -268,7 +268,7 @@ function renderPreview(event, status) {
       hideBrokenImage(face);
       kicker.append(face);
     }
-    kicker.append(document.createTextNode(`${event.persona_name} · библиотека Steam`));
+    kicker.append(document.createTextNode(`${event.persona_name} · Steam library`));
 
     const title = document.createElement("a");
     title.className = "embed-title";
@@ -279,13 +279,13 @@ function renderPreview(event, status) {
 
     const desc = document.createElement("p");
     desc.className = "embed-desc";
-    desc.textContent = event.short_description || "Страница магазина открывается по заголовку.";
+    desc.textContent = event.short_description || "The store page opens from the title.";
 
     const fields = document.createElement("dl");
     fields.className = "embed-fields";
     for (const [label, value] of [
-      ["Что произошло", "Не было в прошлом снимке"],
-      ["Цена на витрине", event.price_text || "нет на витрине"],
+      ["What happened", "Was not in the previous snapshot"],
+      ["Store price", event.price_text || "not listed"],
     ]) {
       const wrap = document.createElement("div");
       const dt = document.createElement("dt");
@@ -298,12 +298,12 @@ function renderPreview(event, status) {
 
     const footer = document.createElement("div");
     footer.className = "embed-footer";
-    footer.textContent = "Steam Ping · игра появилась в библиотеке";
+    footer.textContent = "Steam Ping · game appeared in the library";
     inner.append(kicker, title, desc, fields);
     if (event.header_image) {
       const art = document.createElement("img");
       art.className = "art";
-      art.alt = `Обложка ${event.name}`;
+      art.alt = `Cover of ${event.name}`;
       art.src = event.header_image;
       hideBrokenImage(art);
       inner.append(art);
@@ -334,8 +334,8 @@ function renderFeed(events, status) {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = status.demo_mode
-      ? "Лента пустая. «Показать пример» собирает карточку без ключей Steam и Discord."
-      : "Лента пустая. После первой сверки здесь будет заметка, что список игр запомнен. Дальше — только новые игры.";
+      ? "The feed is empty. Show example builds a card without Steam or Discord keys."
+      : "The feed is empty. After the first check there will be a note that the game list was saved. After that, only new games.";
     root.append(empty);
     return;
   }
@@ -359,7 +359,7 @@ function renderFeed(events, status) {
     const title = document.createElement("strong");
     title.textContent = event.name;
     const meta = document.createElement("small");
-    const kind = event.kind === "note" ? "заметка" : event.persona_name;
+    const kind = event.kind === "note" ? "note" : event.persona_name;
     meta.textContent = `${kind} · ${formatTime(event.detected_at)}`;
     text.append(title, meta);
     button.append(text);
@@ -380,7 +380,7 @@ function renderAuto(status) {
   const input = $("#webhook-url");
   if (!input) return;
   input.placeholder = status.webhook_configured
-    ? "Вебхук сохранён. Вставь новый адрес, чтобы заменить"
+    ? "Webhook saved. Paste a new URL to replace it"
     : "https://discord.com/api/webhooks/…";
 }
 
@@ -388,14 +388,14 @@ function renderInvite(status) {
   const slot = $("#invite");
   slot.replaceChildren();
   if (!status.invite_url) {
-    slot.textContent = "Ссылка на приглашение появится, когда в .env будет DISCORD_TOKEN.";
+    slot.textContent = "The invite link will appear when DISCORD_TOKEN is in .env.";
     return;
   }
   const link = document.createElement("a");
   link.href = status.invite_url;
   link.target = "_blank";
   link.rel = "noopener";
-  link.textContent = "Пригласить бота на сервер";
+  link.textContent = "Invite the bot to a server";
   slot.append(link);
 }
 
@@ -430,8 +430,8 @@ function render() {
   $("#steam-query").disabled = locked;
   $("#watch-submit").disabled = locked;
   $("#form-note").textContent = locked
-    ? "Поле включится после STEAM_API_KEY и перезапуска. Пример выше работает и без ключа."
-    : "Первая сверка запоминает текущие игры и молчит. Сообщение уйдёт на следующую новую игру.";
+    ? "The field turns on after STEAM_API_KEY and a restart. The example above works without a key."
+    : "The first check remembers the current games and stays quiet. A message goes out for the next new game.";
 }
 
 async function refresh() {
@@ -460,7 +460,7 @@ async function removeFriend(friend) {
     toast(await readError(response));
     return;
   }
-  toast(`${friend.persona_name} больше не в списке.`);
+  toast(`${friend.persona_name} is no longer on the list.`);
   state.signature = "";
   await refresh();
 }
@@ -488,7 +488,7 @@ $("#simulate").addEventListener("click", () => withBusy($("#simulate"), async ()
   state.selectedId = event.id;
   state.signature = "";
   await refresh();
-  toast(`В примере появилась ${event.name}.`);
+  toast(`${event.name} showed up in the example.`);
   $("#preview").scrollIntoView({ block: "nearest" });
 }));
 
@@ -507,7 +507,7 @@ $("#check").addEventListener("click", () => withBusy($("#check"), async () => {
 $("#test-delivery").addEventListener("click", () => withBusy($("#test-delivery"), async () => {
   const response = await fetch("/api/test-delivery", { method: "POST" });
   const data = await response.json().catch(() => ({}));
-  toast(data.message || "Не удалось отправить проверку.");
+  toast(data.message || "Could not send the check.");
 }));
 
 $("#webhook-form").addEventListener("submit", (event) => {
@@ -565,7 +565,7 @@ $("#watch-form").addEventListener("submit", (event) => {
     $("#steam-query").value = "";
     state.signature = "";
     await refresh();
-    toast(friend.poll_message || `Слежу за ${friend.persona_name}. Дальше сверка идёт сама.`);
+    toast(friend.poll_message || `Watching ${friend.persona_name}. Checks continue on their own.`);
   });
 });
 
@@ -574,7 +574,7 @@ refresh().catch(() => {
   root.replaceChildren();
   const empty = document.createElement("p");
   empty.className = "form-error";
-  empty.textContent = "Панель не ответила. Обнови страницу через пару секунд.";
+  empty.textContent = "The panel did not answer. Reload the page in a couple of seconds.";
   root.append(empty);
 });
 

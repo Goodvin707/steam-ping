@@ -15,14 +15,14 @@ SKIP_APP_TYPES = frozenset(
 
 
 class SteamQueryError(ValueError):
-    """Ссылка или ник не разобрались как профиль Steam."""
+    """The link or name did not parse as a Steam profile."""
 
 
 def parse_steam_query(raw: str) -> tuple[str, str]:
-    """Вернуть ('steamid' | 'vanity', значение)."""
+    """Return ('steamid' | 'vanity', value)."""
     text = (raw or "").strip()
     if not text:
-        raise SteamQueryError("Пустая ссылка. Нужен профиль Steam, vanity или SteamID64.")
+        raise SteamQueryError("Empty link. A Steam profile, vanity, or SteamID64 is required.")
 
     profile = re.search(
         r"steamcommunity\.com/profiles/(7656\d{13})",
@@ -45,7 +45,7 @@ def parse_steam_query(raw: str) -> tuple[str, str]:
     if VANITY_RE.fullmatch(text):
         return "vanity", text
     raise SteamQueryError(
-        "Не понял ссылку. Нужен профиль Steam, vanity или SteamID64."
+        "Could not parse the link. A Steam profile, vanity, or SteamID64 is required."
     )
 
 
@@ -58,7 +58,7 @@ def clean_text(value: str | None, limit: int) -> str:
 
 
 def looks_truncated(previous_count: int, new_count: int) -> bool:
-    """Короткий ответ Steam иногда означает сбой, а не распродажу библиотеки."""
+    """A short Steam response can be a glitch, so a sudden drop is not treated as a cleared library."""
     if previous_count >= 10 and new_count == 0:
         return True
     if previous_count >= 20 and new_count < previous_count * 0.5:
@@ -111,10 +111,10 @@ def decide(
 
 
 def parse_owned_payload(payload: dict) -> list[OwnedGame] | None:
-    """None — библиотека скрыта или недоступна. Пустой список — игр нет."""
+    """None means the library is hidden or unavailable. An empty list means there are no games."""
     response = payload.get("response")
     if not isinstance(response, dict):
-        raise SteamQueryError("Steam вернул неожиданный ответ по библиотеке.")
+        raise SteamQueryError("Steam returned an unexpected library response.")
     if "games" not in response and "game_count" not in response:
         return None
     result: list[OwnedGame] = []
@@ -132,7 +132,7 @@ def parse_owned_payload(payload: dict) -> list[OwnedGame] | None:
 
 
 def escape_md(value: str) -> str:
-    """Снижает риск поломать вёрстку Discord и случайно кого-то пингануть."""
+    """Lowers the chance of breaking Discord formatting or pinging someone by accident."""
     text = value.replace("\\", "\\\\")
     for char in ("*", "_", "`", "|", "~", ">", "[", "]"):
         text = text.replace(char, "\\" + char)

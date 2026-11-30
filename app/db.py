@@ -81,7 +81,7 @@ class Database:
     @property
     def conn(self) -> aiosqlite.Connection:
         if self._db is None:
-            raise RuntimeError("База ещё не открыта")
+            raise RuntimeError("Database is not open yet")
         return self._db
 
     async def get_setting(self, key: str) -> str | None:

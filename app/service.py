@@ -10,11 +10,11 @@ from app.steam import PRIVATE_MESSAGE, SteamError, header_fallback, store_url
 
 log = logging.getLogger(__name__)
 
-NOTE_BASELINE = "Список игр запомнен"
-NOTE_REBASE = "Список обновлён без уведомлений"
-NOTE_PRIVATE = "Библиотека скрыта"
+NOTE_BASELINE = "Game list saved"
+NOTE_REBASE = "List updated without notifications"
+NOTE_PRIVATE = "Library hidden"
 TRUNCATED_MESSAGE = (
-    "Steam вернул урезанный список игр. Снимок не менял, чтобы не принять сбой за покупки."
+    "Steam returned a truncated game list. The snapshot was left unchanged so a glitch is not treated as purchases."
 )
 
 
@@ -28,20 +28,20 @@ class PollReport:
 
     def message(self, *, steam_enabled: bool) -> str:
         if not steam_enabled:
-            return "Ключа Steam нет, живые профили не опрашиваются."
+            return "No Steam key, so live profiles are not checked."
         if self.friends_checked == 0:
-            return "В списке нет живых профилей. Демо-друг в Steam не ходит."
-        parts = [f"Проверил профили: {self.friends_checked}."]
+            return "No live profiles in the list. The demo friend is not sent to Steam."
+        parts = [f"Profiles checked: {self.friends_checked}."]
         if self.new_games:
-            parts.append(f"Новых игр: {self.new_games}.")
+            parts.append(f"New games: {self.new_games}.")
         else:
-            parts.append("Новых игр нет.")
+            parts.append("No new games.")
         if self.baselines:
-            parts.append(f"Впервые запомнил библиотеки: {self.baselines}.")
+            parts.append(f"Libraries saved for the first time: {self.baselines}.")
         if self.rebaselines:
-            parts.append(f"Крупных обновлений без рассылки: {self.rebaselines}.")
+            parts.append(f"Large updates without a post: {self.rebaselines}.")
         if self.errors:
-            parts.append(f"Ошибок: {self.errors}.")
+            parts.append(f"Errors: {self.errors}.")
         return " ".join(parts)
 
 
@@ -54,17 +54,17 @@ def auto_label(
 ) -> str:
     if delivery == "panel":
         return (
-            "Автоотправка выключена. Вставь вебхук канала ниже или выбери канал командой /channel. "
-            "После этого новые игры уходят сами."
+            "Auto-send is off. Paste a channel webhook below, or pick a channel with /channel. "
+            "New games go out on their own after that."
         )
     if not steam_configured:
-        return "Канал подключён. Для автоотправки нужен ключ Steam и профиль друга."
+        return "Channel is connected. Auto-send needs a Steam key and a friend's profile."
     if live_friends <= 0:
-        return "Канал подключён. Добавь профиль друга — дальше сообщения уходят сами."
+        return "Channel is connected. Add a friend's profile and messages go out on their own after that."
     minutes = max(1, round(poll_interval_seconds / 60))
     return (
-        f"Автоотправка включена. Библиотека сверяется сама, примерно раз в {minutes} мин. "
-        "Новая игра уходит в Discord без кнопок и команд."
+        f"Auto-send is on. The library is checked on its own, about every {minutes} min. "
+        "A new game goes to Discord with no buttons and no commands."
     )
 
 
@@ -74,15 +74,15 @@ def normalize_webhook(url: str) -> str:
         ("https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/")
     ):
         raise SteamError(
-            "Нужен адрес вебхука Discord. Его копируют в канале: Интеграции → Вебхуки."
+            "A Discord webhook URL is required. Copy it in the channel: Integrations → Webhooks."
         )
     if len(text) > 300:
-        raise SteamError("Слишком длинный адрес вебхука.")
+        raise SteamError("Webhook URL is too long.")
     return text
 
 
 async def announce_if_needed(ctx) -> str | None:
-    """Один раз пишет в канал, что дальше сообщения пойдут сами."""
+    """Posts once in the channel that later messages will go out on their own."""
     async with ctx.notifier.send_lock:
         where = await ctx.notifier.destination()
         if where == "panel":
@@ -103,25 +103,25 @@ async def announce_if_needed(ctx) -> str | None:
         from app.notify import armed_message
 
         if not await ctx.notifier._send_messages([armed_message()]):
-            log.warning("Не удалось подтвердить автоотправку в Discord")
+            log.warning("Could not confirm auto-send in Discord")
             return None
         await ctx.db.set_setting("auto_send_announced", marker)
         return (
-            "Автоотправка включена. Проверочное сообщение уже в Discord, "
-            "дальше новые игры уходят сами."
+            "Auto-send is on. A check message is already in Discord, "
+            "and new games go out on their own after that."
         )
 
 
 async def set_webhook(ctx, url: str) -> str:
     clean = normalize_webhook(url)
     if not await ctx.notifier.probe_webhook(clean):
-        raise SteamError("Discord не принял вебхук. Адрес не сохранён.")
+        raise SteamError("Discord did not accept the webhook. The URL was not saved.")
     await ctx.db.set_setting("discord_webhook_url", clean)
     if await ctx.notifier.destination() == "webhook":
         await ctx.db.set_setting("auto_send_announced", await ctx.notifier.delivery_marker())
     return (
-        "Автоотправка включена. Проверочное сообщение уже в канале. "
-        "Дальше новая игра уходит сама, кнопку нажимать не нужно."
+        "Auto-send is on. A check message is already in the channel. "
+        "A new game goes out on its own after that. No button to press."
     )
 
 
@@ -130,10 +130,9 @@ async def clear_webhook(ctx) -> str:
     if await ctx.notifier.destination() == "panel":
         await ctx.db.set_setting("auto_send_announced", "")
         return (
-            "Автоотправка выключена. Новые игры остаются на панели, "
-            "пока снова не подключишь канал."
+            "Auto-send is off. New games stay on the panel until you connect a channel again."
         )
-    return "Вебхук выключен. Автоотправка через бота в выбранный канал остаётся."
+    return "Webhook is off. Auto-send through the bot to the selected channel stays on."
 
 
 async def bootstrap(ctx) -> None:
@@ -150,14 +149,14 @@ async def bootstrap(ctx) -> None:
         for query in ctx.settings.watch_steam_ids:
             try:
                 await add_friend(ctx, query)
-                log.info("В списке наблюдения: %s", query)
+                log.info("On the watch list: %s", query)
             except (SteamError, ValueError) as exc:
-                log.warning("Не добавил %s: %s", query, exc)
+                log.warning("Did not add %s: %s", query, exc)
 
 
 async def add_friend(ctx, query: str) -> dict:
     if ctx.steam is None:
-        raise SteamError("Нужен STEAM_API_KEY в файле .env.")
+        raise SteamError("STEAM_API_KEY is required in the .env file.")
     steam_id = await ctx.steam.resolve(query)
     player = await ctx.steam.get_player(steam_id)
     return await ctx.db.upsert_friend(
@@ -180,11 +179,11 @@ async def remove_friend(ctx, query: str) -> str:
             await ctx.db.delete_friend(friend["steam_id"])
             return friend["persona_name"]
     if ctx.steam is None:
-        raise SteamError("Такого профиля в списке нет.")
+        raise SteamError("That profile is not in the list.")
     steam_id = await ctx.steam.resolve(query)
     friend = await ctx.db.get_friend(steam_id)
     if friend is None:
-        raise SteamError("За этим профилем я не слежу.")
+        raise SteamError("This profile is not being watched.")
     await ctx.db.delete_friend(steam_id)
     return friend["persona_name"]
 
@@ -204,7 +203,7 @@ async def simulate_purchase(ctx) -> dict:
         else fallback_text
     )
     header = details.header_image if details and details.header_image else header_fallback(appid)
-    price = details.price_text if details and details.price_text else "смотри в магазине"
+    price = details.price_text if details and details.price_text else "see the store"
     if friend["baseline_done"] == 0:
         await ctx.db.set_check(DEMO_STEAM_ID, game_count=0, baseline=True, error=None)
     return await ctx.db.add_event(
@@ -224,7 +223,7 @@ async def simulate_purchase(ctx) -> dict:
 
 
 async def poll_all(ctx) -> PollReport:
-    """Сверяет панель и каждый Discord-сервер, у которого уже есть своя база."""
+    """Checks the panel and every Discord server that already has its own database."""
     hub = getattr(ctx, "hub", None)
     if hub is None:
         return await poll_once(ctx)
@@ -236,8 +235,8 @@ async def poll_all(ctx) -> PollReport:
         except Exception:
             failed += 1
             log.exception(
-                "Проверка базы %s сорвалась",
-                getattr(scope, "guild_id", None) or "панели",
+                "Check of database %s failed",
+                getattr(scope, "guild_id", None) or "panel",
             )
             continue
         total.friends_checked += part.friends_checked
@@ -247,7 +246,7 @@ async def poll_all(ctx) -> PollReport:
         total.baselines += part.baselines
     ctx.last_poll_at = time.time()
     ctx.last_poll_error = (
-        "Часть серверов не проверилась. Подробность в логе." if failed else None
+        "Some servers were not checked. Details are in the log." if failed else None
     )
     return total
 
@@ -267,7 +266,7 @@ async def poll_once(ctx) -> PollReport:
                 await _poll_friend(ctx, friend, report)
             ctx.last_poll_error = None
         except Exception:
-            ctx.last_poll_error = "Проверка остановилась из-за внутренней ошибки."
+            ctx.last_poll_error = "The check stopped because of an internal error."
             raise
         return report
 
@@ -307,10 +306,10 @@ async def _poll_friend(ctx, friend: dict, report: PollReport) -> None:
             ctx,
             friend,
             NOTE_BASELINE,
-            f"В библиотеке сейчас {len(owned)} игр. Напишу, когда появится новая.",
+            f"The library has {len(owned)} games right now. I will post when a new one appears.",
         )
         report.baselines += 1
-        log.info("%s: запомнил %s игр", friend["persona_name"], len(owned))
+        log.info("%s: saved %s games", friend["persona_name"], len(owned))
         return
 
     if decision.action == "truncated":
@@ -327,9 +326,9 @@ async def _poll_friend(ctx, friend: dict, report: PollReport) -> None:
             friend,
             NOTE_REBASE,
             (
-                f"За один заход появилось {len(decision.newcomers)} игр. "
-                "Так бывает, когда библиотека только что открылась. "
-                "Отдельные карточки не слал."
+                f"{len(decision.newcomers)} games appeared in one pass. "
+                "That happens when a library has just been opened. "
+                "Individual cards were not sent."
             ),
         )
         report.rebaselines += 1
@@ -343,7 +342,7 @@ async def _poll_friend(ctx, friend: dict, report: PollReport) -> None:
     for game in decision.newcomers:
         details = await _details_for(ctx, game.appid)
         if details is not None and details.type in SKIP_APP_TYPES:
-            log.info("Пропускаю %s (%s), это %s", game.name, game.appid, details.type)
+            log.info("Skipping %s (%s), it is %s", game.name, game.appid, details.type)
             continue
         prepared.append(
             await ctx.db.add_event(
@@ -368,7 +367,7 @@ async def _poll_friend(ctx, friend: dict, report: PollReport) -> None:
     if prepared:
         await ctx.notifier.deliver(prepared, digest=len(prepared) >= 6)
         report.new_games += len(prepared)
-        log.info("%s: новых игр %s", friend["persona_name"], len(prepared))
+        log.info("%s: %s new games", friend["persona_name"], len(prepared))
 
 
 async def _details_for(ctx, appid: int):

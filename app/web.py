@@ -94,7 +94,7 @@ def create_app(ctx) -> FastAPI:
         current = request.app.state.ctx
         query = body.query.strip()
         if len(query) < 2:
-            raise HTTPException(status_code=400, detail="Нужна ссылка на профиль Steam.")
+            raise HTTPException(status_code=400, detail="A Steam profile link is required.")
         try:
             friend = await add_friend(current, query)
         except (SteamError, ValueError) as exc:
@@ -105,7 +105,7 @@ def create_app(ctx) -> FastAPI:
         except Exception as exc:
             raise HTTPException(
                 status_code=500,
-                detail=f"Профиль {friend['persona_name']} добавлен, но первая сверка сорвалась.",
+                detail=f"Profile {friend['persona_name']} was added, but the first check failed.",
             ) from exc
         return friend
 
@@ -124,7 +124,7 @@ def create_app(ctx) -> FastAPI:
         if not current.settings.demo_mode:
             raise HTTPException(
                 status_code=400,
-                detail="Пример выключен: заданы и Steam, и Discord. DEMO_MODE=true вернёт кнопку.",
+                detail="Example is off: both Steam and Discord are configured. DEMO_MODE=true brings the button back.",
             )
         return await simulate_purchase(current)
 
@@ -134,7 +134,7 @@ def create_app(ctx) -> FastAPI:
         try:
             report = await poll_all(current)
         except Exception as exc:
-            raise HTTPException(status_code=500, detail="Проверка сорвалась. Подробность в логе.") from exc
+            raise HTTPException(status_code=500, detail="The check failed. Details are in the log.") from exc
         return {
             "friends_checked": report.friends_checked,
             "new_games": report.new_games,

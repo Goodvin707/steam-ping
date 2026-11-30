@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 API = "https://api.steampowered.com"
 STORE = "https://store.steampowered.com/api/appdetails"
 PRIVATE_MESSAGE = (
-    "Библиотека этого профиля скрыта. Пока список игр приватный, новые игры не видны."
+    "This profile's library is private. New games stay invisible while the game list is hidden."
 )
 
 
@@ -45,7 +45,7 @@ def header_fallback(appid: int) -> str:
 
 
 def store_url(appid: int) -> str:
-    return f"https://store.steampowered.com/app/{appid}?l=russian"
+    return f"https://store.steampowered.com/app/{appid}?l=english"
 
 
 class SteamClient:
@@ -64,7 +64,7 @@ class SteamClient:
         )
         response = data.get("response") or {}
         if response.get("success") != 1 or not response.get("steamid"):
-            raise SteamError(f"Профиль Steam «{value}» не найден.")
+            raise SteamError(f'Steam profile "{value}" was not found.')
         return str(response["steamid"])
 
     async def get_player(self, steam_id: str) -> Player:
@@ -74,7 +74,7 @@ class SteamClient:
         )
         players = (data.get("response") or {}).get("players") or []
         if not players:
-            raise SteamError("Профиль Steam не найден.")
+            raise SteamError("Steam profile was not found.")
         player = players[0]
         return Player(
             steam_id=str(player.get("steamid") or steam_id),
@@ -108,34 +108,34 @@ class SteamClient:
 
     async def _api_get(self, path: str, params: dict) -> dict:
         if not self.api_key:
-            raise SteamError("Не задан STEAM_API_KEY.")
+            raise SteamError("STEAM_API_KEY is not set.")
         query = {"key": self.api_key, "format": "json", **params}
         try:
             response = await self.http.get(API + path, params=query)
         except httpx.TimeoutException as exc:
-            raise SteamError("Steam не ответил вовремя.") from exc
+            raise SteamError("Steam did not answer in time.") from exc
         except httpx.HTTPError as exc:
-            raise SteamError("Не удалось связаться со Steam.") from exc
+            raise SteamError("Could not reach Steam.") from exc
         if response.status_code in {401, 403}:
-            raise SteamError("Ключ Steam API отклонён. Проверь STEAM_API_KEY.")
+            raise SteamError("Steam API key was rejected. Check STEAM_API_KEY.")
         if response.status_code == 429:
-            raise SteamError("Steam просит подождать: слишком много запросов.")
+            raise SteamError("Steam asked to wait: too many requests.")
         if response.status_code >= 400:
-            raise SteamError(f"Steam ответил ошибкой {response.status_code}.")
+            raise SteamError(f"Steam answered with error {response.status_code}.")
         try:
             return response.json()
         except ValueError as exc:
-            raise SteamError("Steam вернул не JSON.") from exc
+            raise SteamError("Steam did not return JSON.") from exc
 
 
 async def fetch_app_details(http: httpx.AsyncClient, appid: int) -> AppDetails | None:
     try:
         response = await http.get(
             STORE,
-            params={"appids": str(appid), "l": "russian", "cc": "ru"},
+            params={"appids": str(appid), "l": "english", "cc": "us"},
         )
     except httpx.HTTPError:
-        log.info("Магазин Steam не ответил по appid %s", appid)
+        log.info("Steam store did not answer for appid %s", appid)
         return None
     if response.status_code >= 400:
         return None
@@ -151,7 +151,7 @@ async def fetch_app_details(http: httpx.AsyncClient, appid: int) -> AppDetails |
         return None
     price = ""
     if data.get("is_free"):
-        price = "Бесплатно"
+        price = "Free"
     else:
         overview = data.get("price_overview") or {}
         if isinstance(overview, dict):

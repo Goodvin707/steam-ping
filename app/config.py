@@ -41,7 +41,7 @@ def _optional_int(name: str) -> int | None:
     if not raw:
         return None
     if not raw.isdigit():
-        log.warning("%s должен быть числом, значение проигнорировано", name)
+        log.warning("%s must be a number, value ignored", name)
         return None
     return int(raw)
 
@@ -115,12 +115,12 @@ def load_settings() -> Settings:
     if webhook and not webhook.startswith(
         ("https://discord.com/api/webhooks/", "https://discordapp.com/api/webhooks/")
     ):
-        log.warning("DISCORD_WEBHOOK_URL не похож на вебхук Discord, значение проигнорировано")
+        log.warning("DISCORD_WEBHOOK_URL does not look like a Discord webhook, value ignored")
         webhook = ""
 
     explicit_client = os.getenv("DISCORD_CLIENT_ID", "").strip()
     if explicit_client and not explicit_client.isdigit():
-        log.warning("DISCORD_CLIENT_ID должен быть числом, значение проигнорировано")
+        log.warning("DISCORD_CLIENT_ID must be a number, value ignored")
         explicit_client = ""
 
     return Settings(

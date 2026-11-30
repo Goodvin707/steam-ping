@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 def _positive_id(value: int) -> int:
     guild_id = int(value)
     if guild_id <= 0:
-        raise ValueError("Некорректный id сервера Discord")
+        raise ValueError("Invalid Discord server id")
     return guild_id
 
 
@@ -29,7 +29,7 @@ class Store:
 
 
 class Scope:
-    """Срез Context с базой и каналом одного Discord-сервера."""
+    """A slice of Context with the database and channel of one Discord server."""
 
     def __init__(self, ctx, store: Store):
         self.settings = ctx.settings
@@ -65,11 +65,11 @@ class Scope:
 
 
 class GuildHub:
-    """Отдельный файл SQLite на каждый Discord-сервер.
+    """A separate SQLite file for each Discord server.
 
-    Основная база остаётся у панели и у вебхука. Если сервер уже был единственным
-    (или указан в DISCORD_GUILD_ID, или ему принадлежит сохранённый канал),
-    он продолжает читать этот файл. Остальные серверы получают data/guilds/<id>.db.
+    The main database stays with the panel and the webhook. If a server was already
+    the only one (named in DISCORD_GUILD_ID, or it owns the saved channel),
+    it keeps reading that file. Other servers get data/guilds/<id>.db.
     """
 
     def __init__(self, settings, http):
@@ -150,7 +150,7 @@ class GuildHub:
             notifier.bot = self.bot
             store = Store(guild_id=guild_id, db=db, notifier=notifier)
             self._dedicated[guild_id] = store
-            log.info("Отдельная база сервера %s: %s", guild_id, path)
+            log.info("Separate database for server %s: %s", guild_id, path)
             return store
 
     async def scopes(self, ctx) -> list:
@@ -193,7 +193,7 @@ class GuildHub:
             rows.append(
                 {
                     "guild_id": str(guild_id),
-                    "name": names.get(guild_id) or f"Сервер {guild_id}",
+                    "name": names.get(guild_id) or f"Server {guild_id}",
                     "friends": len(friends),
                     "live_friends": live,
                     "notify_channel_id": channel,
@@ -203,7 +203,7 @@ class GuildHub:
         return rows
 
     async def adopt_primary(self, bot) -> None:
-        """Привязывает уже накопленные снимки к серверу, которому они принадлежали."""
+        """Binds snapshots already collected to the server they belonged to."""
         await self.start()
         async with self._lock:
             if await self.primary_id() is not None:
@@ -214,13 +214,13 @@ class GuildHub:
                 if len(joined) > 1 and not self._split_logged:
                     self._split_logged = True
                     log.info(
-                        "Бот на нескольких серверах, канал уведомлений не выбран. "
-                        "У каждого сервера своя база. Прежний список остаётся на панели."
+                        "The bot is on several servers and no notification channel is set. "
+                        "Each server has its own database. The previous list stays on the panel."
                     )
                 return
             assert self.local is not None
             await self.local.db.set_setting("primary_guild_id", str(chosen))
-            log.info("Сервер %s использует текущую базу снимков и профилей.", chosen)
+            log.info("Server %s uses the current snapshot and profile database.", chosen)
 
     async def close(self) -> None:
         stores = []
@@ -244,7 +244,7 @@ class GuildHub:
             return
         assert self.local is not None
         await self.local.db.set_setting("primary_guild_id", str(guild_id))
-        log.info("Сервер %s использует текущую базу снимков и профилей.", guild_id)
+        log.info("Server %s uses the current snapshot and profile database.", guild_id)
 
     async def _match_existing_install(self, bot) -> int | None:
         if self._any_dedicated() or bot is None:
@@ -281,7 +281,7 @@ class GuildHub:
         names = {}
         for guild in getattr(bot, "guilds", []) or []:
             title = str(getattr(guild, "name", "") or "").strip()
-            names[int(guild.id)] = title or f"Сервер {guild.id}"
+            names[int(guild.id)] = title or f"Server {guild.id}"
         return names
 
     async def _channel_for(self, store: Store) -> str | None:

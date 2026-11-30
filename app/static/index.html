@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex" />
   <meta name="theme-color" content="#10161c" />
-  <title>Steam Ping — новая игра друга в Discord</title>
+  <title>Steam Ping: a friend's new game in Discord</title>
   <link rel="icon" href="/static/mark.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,31 +19,31 @@
         <img src="/static/mark.svg" width="40" height="40" alt="" />
         <span>
           <strong>Steam Ping</strong>
-          <small>библиотека друга → Discord</small>
+          <small>friend's library → Discord</small>
         </span>
       </a>
-      <div class="chips" id="chips" aria-label="Состояние"></div>
+      <div class="chips" id="chips" aria-label="Status"></div>
     </header>
 
     <div id="banners"></div>
 
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Уведомления о библиотеке</p>
-        <h1>Новая игра в библиотеке друга приходит в Discord.</h1>
+        <p class="eyebrow">Library notifications</p>
+        <h1>A new game in a friend's library arrives in Discord.</h1>
         <p class="lede">
-          Процесс сам сверяет открытую библиотеку Steam. Новая игра уходит в Discord
-          без команд и без кнопки на этой странице. «Показать пример» только рисует карточку здесь.
+          The process compares the public Steam library on its own. A new game goes to Discord
+          with no commands and no button on this page. Show example only draws the card here.
         </p>
         <div class="hero-actions">
-          <button type="button" class="btn primary" id="simulate">Показать пример</button>
-          <button type="button" class="btn ghost" id="check">Проверить сейчас</button>
-          <button type="button" class="btn ghost" id="test-delivery" hidden>Проверить канал</button>
-          <a class="btn text" href="#setup">Как подключить</a>
+          <button type="button" class="btn primary" id="simulate">Show example</button>
+          <button type="button" class="btn ghost" id="check">Check now</button>
+          <button type="button" class="btn ghost" id="test-delivery" hidden>Check channel</button>
+          <a class="btn text" href="#setup">How to connect</a>
         </div>
         <p class="fine">
-          Покупка, подарок и бесплатная раздача выглядят одинаково: Steam отдаёт
-          только факт, что игра теперь в библиотеке.
+          A purchase, a gift, and a free claim look the same: Steam only reports
+          that the game is now in the library.
         </p>
       </div>
       <div id="preview" class="preview-slot" aria-live="polite"></div>
@@ -51,11 +51,11 @@
 
     <section class="panel auto-send" id="auto">
       <div class="section-head">
-        <h2>Автоотправка</h2>
+        <h2>Auto-send</h2>
       </div>
-      <p class="auto-state" id="auto-state">Проверяю, подключён ли канал.</p>
+      <p class="auto-state" id="auto-state">Checking whether a channel is connected.</p>
       <form id="webhook-form" class="watch">
-        <label for="webhook-url">Вебхук канала Discord</label>
+        <label for="webhook-url">Discord channel webhook</label>
         <div class="watch-row">
           <input
             id="webhook-url"
@@ -66,13 +66,13 @@
             placeholder="https://discord.com/api/webhooks/…"
             maxlength="300"
           />
-          <button type="submit" class="btn primary" id="webhook-save">Включить</button>
-          <button type="button" class="btn ghost" id="webhook-clear" hidden>Выключить</button>
+          <button type="submit" class="btn primary" id="webhook-save">Turn on</button>
+          <button type="button" class="btn ghost" id="webhook-clear" hidden>Turn off</button>
         </div>
         <p class="form-note">
-          Канал → Изменить канал → Интеграции → Вебхуки → Новый вебхук → Скопировать URL.
-          Адрес сохраняется на этой машине и в ответ панели не возвращается.
-          После включения сверка идёт сама, примерно раз в десять минут.
+          Channel → Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL.
+          The URL is stored on this machine and is not returned in the panel response.
+          After it is on, the check runs on its own, about every ten minutes.
         </p>
         <p class="form-error" id="webhook-error" role="alert"></p>
       </form>
@@ -81,10 +81,10 @@
     <section class="grid">
       <div class="panel">
         <div class="section-head">
-          <h2>Кого смотрю</h2>
+          <h2>Who I watch</h2>
         </div>
         <form id="watch-form" class="watch">
-          <label for="steam-query">Профиль Steam</label>
+          <label for="steam-query">Steam profile</label>
           <div class="watch-row">
             <input
               id="steam-query"
@@ -95,7 +95,7 @@
               placeholder="https://steamcommunity.com/id/nickname"
               maxlength="200"
             />
-            <button type="submit" class="btn primary" id="watch-submit">Следить</button>
+            <button type="submit" class="btn primary" id="watch-submit">Watch</button>
           </div>
           <p class="form-note" id="form-note"></p>
           <p class="form-error" id="form-error" role="alert"></p>
@@ -105,7 +105,7 @@
       </div>
       <div class="panel">
         <div class="section-head">
-          <h2>Лента</h2>
+          <h2>Feed</h2>
         </div>
         <div id="feed" aria-live="polite"></div>
       </div>
@@ -113,31 +113,31 @@
 
     <section class="setup" id="setup">
       <div class="section-head">
-        <h2>Подключение</h2>
+        <h2>Setup</h2>
       </div>
       <ol>
         <li>
-          <strong>Ключ Steam.</strong>
+          <strong>Steam key.</strong>
           <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener">steamcommunity.com/dev/apikey</a>
-          — значение кладётся в <code>STEAM_API_KEY</code>. У друга в приватности должен быть открыт пункт «Сведения об играх».
+          goes into <code>STEAM_API_KEY</code>. The friend has to set Game details to Public.
         </li>
         <li>
-          <strong>Канал, который получает сообщения сам.</strong>
-          Создай вебхук и вставь его в блок «Автоотправка», либо пропиши <code>DISCORD_WEBHOOK_URL</code> и <code>WATCH_STEAM_IDS</code> в <code>.env</code>.
-          Процесс должен оставаться запущенным. Первая сверка запоминает текущие игры и молчит, следующие шлют только новые.
+          <strong>A channel that receives messages on its own.</strong>
+          Create a webhook and paste it into the Auto-send block, or put <code>DISCORD_WEBHOOK_URL</code> and <code>WATCH_STEAM_IDS</code> in <code>.env</code>.
+          The process has to stay running. The first check remembers the current games and stays quiet. Later checks send only new ones.
         </li>
         <li>
-          <strong>Бот с командами — по желанию.</strong>
-          <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Портал разработчика</a>
-          → Bot → Reset Token → <code>DISCORD_TOKEN</code>. Привилегированные интенты не нужны.
-          Для мгновенных команд укажи <code>DISCORD_GUILD_ID</code>. В канале: <code>/channel</code>, затем <code>/watch</code>.
-          У каждого сервера свой список и свои снимки библиотек: покупка, замеченная на одном, на другой не уходит.
+          <strong>A bot with commands, if you want one.</strong>
+          <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">Developer portal</a>
+          → Bot → Reset Token → <code>DISCORD_TOKEN</code>. Privileged intents are not required.
+          For instant commands, set <code>DISCORD_GUILD_ID</code>. In the channel: <code>/channel</code>, then <code>/watch</code>.
+          Each server has its own list and its own library snapshots. A purchase seen on one server is not sent to another.
           <div id="invite" class="invite"></div>
         </li>
       </ol>
     </section>
   </div>
   <div id="toast" class="toast" hidden role="status"></div>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

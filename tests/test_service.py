@@ -34,15 +34,15 @@ class FakeSteam:
         return self.details.get(appid)
 
 
-def _details(appid, kind="game", name="Игра"):
+def _details(appid, kind="game", name="Game"):
     return AppDetails(
         appid=appid,
         type=kind,
         name=name,
-        short_description="Коротко.",
+        short_description="Short.",
         header_image=f"https://example.com/{appid}.jpg",
         is_free=False,
-        price_text="100 руб.",
+        price_text="$1.00",
     )
 
 
@@ -62,7 +62,7 @@ async def _ctx(db, steam):
 async def _friend(db, steam_id="76561198000000000"):
     await db.upsert_friend(
         steam_id=steam_id,
-        persona_name="Катя",
+        persona_name="Kate",
         avatar_url="https://example.com/a.jpg",
         profile_url=f"https://steamcommunity.com/profiles/{steam_id}",
     )
@@ -74,9 +74,9 @@ def test_baseline_then_one_game_then_quiet(tmp_path):
         await db.connect()
         try:
             await _friend(db)
-            steam = FakeSteam([OwnedGame(10, "Старая"), OwnedGame(20, "Ещё")])
-            steam.details[30] = _details(30, name="Новая")
-            steam.details[40] = _details(40, "dlc", "Дополнение")
+            steam = FakeSteam([OwnedGame(10, "Old"), OwnedGame(20, "Also")])
+            steam.details[30] = _details(30, name="New")
+            steam.details[40] = _details(40, "dlc", "DLC")
             ctx = await _ctx(db, steam)
 
             first = await poll_once(ctx)
@@ -85,10 +85,10 @@ def test_baseline_then_one_game_then_quiet(tmp_path):
             assert await db.count_notes_with_name("76561198000000000", NOTE_BASELINE) == 1
 
             steam.owned = [
-                OwnedGame(10, "Старая"),
-                OwnedGame(20, "Ещё"),
-                OwnedGame(30, "Новая"),
-                OwnedGame(40, "Дополнение"),
+                OwnedGame(10, "Old"),
+                OwnedGame(20, "Also"),
+                OwnedGame(30, "New"),
+                OwnedGame(40, "DLC"),
             ]
             second = await poll_once(ctx)
             assert second.new_games == 1
@@ -130,16 +130,16 @@ def test_truncated_library_is_not_treated_as_purchases(tmp_path):
         await db.connect()
         try:
             await _friend(db)
-            full = [OwnedGame(i, f"Игра {i}") for i in range(1, 31)]
+            full = [OwnedGame(i, f"Game {i}") for i in range(1, 31)]
             steam = FakeSteam(full)
             ctx = await _ctx(db, steam)
             await poll_once(ctx)
-            steam.owned = [OwnedGame(1, "Игра 1")]
+            steam.owned = [OwnedGame(1, "Game 1")]
             report = await poll_once(ctx)
             assert report.new_games == 0
             assert report.errors == 1
             friend = await db.get_friend("76561198000000000")
-            assert "урезанный" in friend["last_error"]
+            assert "truncated" in friend["last_error"]
             assert len(await db.known_appids("76561198000000000")) == 30
         finally:
             await db.close()
@@ -156,7 +156,7 @@ def test_sudden_library_reveal_does_not_spam(tmp_path):
             steam = FakeSteam([])
             ctx = await _ctx(db, steam)
             await poll_once(ctx)
-            steam.owned = [OwnedGame(i, f"Игра {i}") for i in range(1, 16)]
+            steam.owned = [OwnedGame(i, f"Game {i}") for i in range(1, 16)]
             for game in steam.owned:
                 steam.details[game.appid] = _details(game.appid, name=game.name)
             report = await poll_once(ctx)
@@ -180,7 +180,7 @@ def test_repeat_upsert_keeps_baseline(tmp_path):
             await db.set_check("76561198000000000", game_count=4, baseline=True, error=None)
             await db.upsert_friend(
                 steam_id="76561198000000000",
-                persona_name="Катя",
+                persona_name="Kate",
                 avatar_url="",
                 profile_url="",
             )
@@ -202,7 +202,7 @@ def test_simulate_purchase_uses_fallback_when_store_is_down(tmp_path):
 
         class BoomClient:
             async def get(self, *args, **kwargs):
-                raise httpx.ConnectError("нет сети")
+                raise httpx.ConnectError("offline")
 
         try:
             ctx = SimpleNamespace(

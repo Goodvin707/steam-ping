@@ -25,7 +25,7 @@ from app.notify import game_message
             ("steamid", "76561198000000000"),
         ),
         ("https://steamcommunity.com/id/gaben", ("vanity", "gaben")),
-        ("https://steamcommunity.com/id/gaben/?l=russian", ("vanity", "gaben")),
+        ("https://steamcommunity.com/id/gaben/?l=english", ("vanity", "gaben")),
         ("gaben", ("vanity", "gaben")),
     ],
 )
@@ -40,8 +40,8 @@ def test_parse_steam_query_rejects_garbage(raw):
 
 
 def test_clean_text_strips_tags_and_limits():
-    assert clean_text("Раз&nbsp;два<br>три", 50) == "Раз два три"
-    assert clean_text("абвгде", 4) == "абв…"
+    assert clean_text("One&nbsp;two<br>three", 50) == "One two three"
+    assert clean_text("abcdef", 4) == "abc…"
 
 
 def test_escape_md_neutralizes_mentions():
@@ -65,7 +65,7 @@ def test_classify_and_truncation():
 
 def test_decide_baseline_private_and_new_game():
     known = {10, 20}
-    owned = [OwnedGame(10, "Старая"), OwnedGame(30, "Новая")]
+    owned = [OwnedGame(10, "Old"), OwnedGame(30, "New")]
     assert decide(baseline_done=False, previous_count=0, known=set(), owned=owned).action == "baseline"
     assert decide(baseline_done=True, previous_count=2, known=known, owned=None).action == "private"
     decision = decide(baseline_done=True, previous_count=2, known=known, owned=owned)
@@ -90,10 +90,10 @@ def test_parse_owned_payload():
 def test_game_message_has_store_link_and_no_secret():
     content, embed = game_message(
         {
-            "persona_name": "Алекс",
+            "persona_name": "Alex",
             "name": "Hades II",
-            "short_description": "Забег.",
-            "price_text": "999 руб.",
+            "short_description": "A run.",
+            "price_text": "$9.99",
             "store_url": "https://store.steampowered.com/app/1145350",
             "header_image": "https://example.com/header.jpg",
             "avatar_url": "https://example.com/a.jpg",

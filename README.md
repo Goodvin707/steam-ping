@@ -1,70 +1,169 @@
 # Steam Ping
 
-Discord-бот, который пишет в канал, когда в открытой библиотеке друга в Steam появляется новая игра.
+A Discord bot that posts in a channel when a new game appears in a friend's public Steam library.
 
-Steam не присылает событие «купил». Бот запоминает список игр через официальный Web API и сравнивает его со следующим снимком. Покупка, подарок и бесплатное получение выглядят одинаково: в библиотеке просто появляется новая позиция. Первая сверка молчит и только запоминает то, что уже есть.
+Steam does not send a "bought" event. The bot remembers the game list through the official Web API and compares it with the next snapshot. A purchase, a gift, and a free claim look the same: a new entry appears in the library. The first check stays quiet and only remembers what is already there.
 
-Если «Сведения об играх» у профиля закрыты, смотреть нечего. Дополнения, саундтреки и демо в канал не отправляются. Пачка из десятков игр сразу считается открытием библиотеки, а не ночью распродаж, и в Discord не сыпется.
+If Game details on the profile are private, there is nothing to watch. DLC, soundtracks, and demos are not posted. A batch of dozens of games at once counts as the library being opened, and Discord is not flooded.
 
-## Запуск
+## Free setup
 
-Пошаговый бесплатный запуск без сайта и без хостинга: [ИНСТРУКЦИЯ.md](ИНСТРУКЦИЯ.md).
+No website and no host. The program sits on your computer, asks Steam itself, and writes to a Discord channel. The panel at `http://127.0.0.1:8741` opens only in your browser. Leave it off the internet: notifications do not use it.
 
-Коротко: ключ Steam, вебхук канала и ссылка на друга в `.env`, затем `python -m app`. Окно программы должно оставаться открытым. Панель `http://127.0.0.1:8741` локальная, в интернет её выставлять не нужно.
+While the program window is closed or the computer is asleep, checks stop.
 
-Нужен Python 3.11+.
+### What you need
+
+- Python 3.11 or newer.
+- An ordinary Steam account. A limited account does not get an API key.
+- A Discord server where you can create a webhook in the channel you want.
+- Game details set to Public on the friend's profile. A private library is empty to the program.
+
+A webhook is a password for the channel. Do not send it to people, paste it into chat, or commit it to git.
+
+### 1. Install Python
+
+Download the installer from [python.org/downloads](https://www.python.org/downloads/).
+
+On Windows, check **Add python.exe to PATH** in the installer.
+
+### 2. Open the project folder
+
+Run every command below in the folder that contains `requirements.txt` and `.env.example`.
+
+### 3. Install dependencies
+
+Windows:
+
+```bat
+py -3 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+macOS and Linux:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
+```
+
+### 4. Steam key
+
+Open [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) while logged in to Steam.
+
+In the domain field, write `localhost`. Copy the key into `.env`:
+
+```env
+STEAM_API_KEY=your_key_here
+```
+
+### 5. Discord webhook
+
+In the channel: **Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL**.
+
+Paste the URL into `.env`:
+
+```env
+DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+```
+
+A Discord bot and a bot token are not required for this path.
+
+### 6. Friend's profile
+
+The friend opens profile privacy in Steam and sets **Game details** to Public.
+
+Put their link in `.env`. Several friends go on one line, separated by commas.
+
+```env
+WATCH_STEAM_IDS=https://steamcommunity.com/id/nickname
+```
+
+A vanity name or a SteamID64 also works.
+
+### 7. Start
+
+Windows, in the same folder, with `.venv` activated:
+
+```bat
 python -m app
 ```
 
-Панель: [http://127.0.0.1:8741](http://127.0.0.1:8741)
+macOS and Linux:
 
-Отправка уже автоматическая. Кнопка «Показать пример» только рисует карточку на панели и в Discord не пишет. Живой профиль проверяется в фоне: первая сверка запоминает библиотеку, дальше новая игра уходит в канал сама.
+```bash
+python -m app
+```
 
-Самый короткий путь: `STEAM_API_KEY`, `WATCH_STEAM_IDS` и `DISCORD_WEBHOOK_URL`. Либо вебхук вставляется в блок «Автоотправка» на панели, без перезапуска. Процесс должен оставаться запущенным. Команды `/watch` и `/channel` нужны только если вместо вебхука используется бот.
+Leave the window open.
 
-Проверки:
+Panel, if you want to look at it: [http://127.0.0.1:8741](http://127.0.0.1:8741). You can leave it closed.
+
+### 8. Check that it works
+
+One message arrives in the Discord channel right away: auto-send is on. That message only checks the connection.
+
+The first comparison only remembers games already in the friend's library and does not post about them. A card goes out on its own when a new game appears. The pause between checks is 10 minutes (`POLL_INTERVAL_SECONDS=600` in `.env`, minimum 60).
+
+The **Show example** button only draws a card on the panel. It does not write to Discord. A live profile is checked in the background.
+
+The shortest path is `STEAM_API_KEY`, `WATCH_STEAM_IDS`, and `DISCORD_WEBHOOK_URL`. You can also paste the webhook into the Auto-send block on the panel, without a restart. The process has to stay running. The `/watch` and `/channel` commands are only needed when you use the bot in place of a webhook.
+
+### Keep the computer awake
+
+Windows: Settings → System → Power. The screen can turn off. Turn sleep off while the program is running.
+
+Close the terminal and notifications stop. Start `python -m app` again from the project folder with `.venv` activated.
+
+The `.env` file and the `data` folder with remembered libraries have to stay in place. If you delete `data`, the first check goes quiet again and remembers the current games from scratch.
+
+On your own machine, systemd or a session that does not sleep will do.
+
+### What counts as a purchase
+
+The channel gets one fact: a game appeared in the public library that was not in the previous snapshot. A gift and a free claim look the same. DLC, soundtracks, and demos are not sent. The API has no purchase date.
+
+Checks:
 
 ```bash
 pytest
 ```
 
-## Что положить в `.env`
+## What goes in `.env`
 
-| Переменная | Зачем |
+| Variable | Purpose |
 | --- | --- |
-| `STEAM_API_KEY` | Ключ с [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) |
-| `DISCORD_TOKEN` | Токен бота с [портала Discord](https://discord.com/developers/applications) |
-| `DISCORD_GUILD_ID` | ID сервера, чтобы команды появились сразу. Этот сервер хранит список в основной базе, остальные — в `data/guilds/` |
-| `WATCH_STEAM_IDS` | Ссылки, vanity или SteamID64 через запятую |
-| `NOTIFY_CHANNEL_ID` | Канал, если не хочешь выбирать его командой `/channel` |
-| `DISCORD_WEBHOOK_URL` | Вебхук канала: вместе со списком друзей включает автоотправку |
-| `POLL_INTERVAL_SECONDS` | Пауза между сверками, по умолчанию 600, минимум 60 |
-| `DEMO_MODE` | `auto` оставляет пример, пока не заданы оба ключа |
+| `STEAM_API_KEY` | Key from [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) |
+| `DISCORD_TOKEN` | Bot token from the [Discord developer portal](https://discord.com/developers/applications) |
+| `DISCORD_GUILD_ID` | Server id, so commands show up at once. This server keeps its list in the main database. Every other server gets a file under `data/guilds/` |
+| `WATCH_STEAM_IDS` | Links, vanity names, or SteamID64 values, separated by commas |
+| `NOTIFY_CHANNEL_ID` | Channel, if you do not want to pick it with `/channel` |
+| `DISCORD_WEBHOOK_URL` | Channel webhook. Together with the friend list, this turns auto-send on |
+| `POLL_INTERVAL_SECONDS` | Pause between checks. Default 600, minimum 60 |
+| `DEMO_MODE` | `auto` leaves the example on until both keys are set |
 
-Привилегированные интенты Discord не нужны. В приглашении должны быть scope `bot` и `applications.commands` и права писать в канал и вставлять ссылки. Готовая ссылка появляется на панели, когда токен на месте.
+Privileged Discord intents are not required. The invite needs the `bot` and `applications.commands` scopes, plus permission to send messages and embed links. The invite link appears on the panel once the token is in place.
 
-Команды видны тем, у кого есть право управлять сервером. Список профилей и снимки библиотек у каждого сервера свои: `/watch` на одном не виден на другом, и уведомление уходит только в канал этого сервера.
+Commands are visible to people who can manage the server. Each server has its own profile list and library snapshots: `/watch` on one server is not visible on another, and a notification goes only to that server's channel.
 
-- `/watch` — начать следить за профилем
-- `/unwatch` — убрать профиль
-- `/list` — кто в списке
-- `/channel` — писать в этот канал
-- `/check` — сверить библиотеки сейчас
-- `/status` — ключ, канал, интервал
-- `/test` — тестовое сообщение, это не покупка
+- `/watch` - start watching a profile
+- `/unwatch` - remove a profile
+- `/list` - who is on the list
+- `/channel` - post in this channel
+- `/check` - compare libraries now
+- `/status` - key, channel, interval
+- `/test` - a test message. It does not mean a purchase
 
-Процесс должен работать постоянно: закрыл терминал — сверки остановились. Для своей машины подойдёт systemd или просто сессия, которая не засыпает.
+The process has to keep running. Close the terminal and checks stop.
 
-## Границы
+## Limits
 
-- У каждого Discord-сервера свой файл базы. Общего списка профилей на все серверы нет.
-- Дата покупки в API нет, есть только «этой игры не было в прошлом снимке».
-- Возврат и повторное появление той же игры второй раз не объявляются.
-- Короткий или внезапно огромный ответ Steam не превращается в пачку уведомлений.
-- Ключ Steam и токен Discord остаются в `.env` и на панель не выводятся.
+- Each Discord server has its own database file. There is no shared profile list across servers.
+- The API has no purchase date. The only fact is that this game was not in the previous snapshot.
+- A refund, and the same game showing up again, are not announced a second time.
+- A short or suddenly huge Steam response does not turn into a pile of notifications.
+- The Steam key and the Discord token stay in `.env` and are not shown on the panel.
