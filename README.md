@@ -2,6 +2,8 @@
 
 A Discord bot that posts in a channel when a new game appears in a friend's public Steam library.
 
+<img width="552" height="501" alt="image" src="https://github.com/user-attachments/assets/4feb1a1d-9cc7-4d5f-9f42-84fdb7f4f3e0" />
+
 Steam does not send a "bought" event. The bot remembers the game list through the official Web API and compares it with the next snapshot. A purchase, a gift, and a free claim look the same: a new entry appears in the library. The first check stays quiet and only remembers what is already there.
 
 If Game details on the profile are private, there is nothing to watch. DLC, soundtracks, and demos are not posted. A batch of dozens of games at once counts as the library being opened, and Discord is not flooded.
